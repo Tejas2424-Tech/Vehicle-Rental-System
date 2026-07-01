@@ -1,0 +1,4 @@
+-r base.txt
+sentry-sdk==2.13.0
+django-storages[boto3]==1.14.4
+psycopg2-binary==2.9.9
