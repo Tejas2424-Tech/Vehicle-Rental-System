@@ -4,7 +4,7 @@ from .views import (
     OwnerVehicleListView, OwnerVehicleCreateView, OwnerVehicleDetailView,
     VehicleImageUploadView, VehicleDocumentUploadView, VehicleAvailabilityView,
     PriceCalculatorView, AdminVehicleListView, AdminVehicleApproveView, AdminVehicleCreateView,
-    FeaturedVehiclesView,
+    AdminVehicleUpdateView, FeaturedVehiclesView,
 )
 
 urlpatterns = [
@@ -26,5 +26,6 @@ urlpatterns = [
     # Admin
     path('admin/', AdminVehicleListView.as_view(), name='admin-vehicle-list'),
     path('admin/create/', AdminVehicleCreateView.as_view(), name='admin-vehicle-create'),
+    path('admin/<uuid:pk>/', AdminVehicleUpdateView.as_view(), name='admin-vehicle-update'),
     path('admin/<uuid:pk>/approve/', AdminVehicleApproveView.as_view(), name='admin-vehicle-approve'),
 ]

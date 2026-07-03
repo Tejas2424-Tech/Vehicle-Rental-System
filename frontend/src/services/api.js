@@ -147,8 +147,8 @@ export const vehicleAPI = {
   // Admin
     adminList: (params) => api.get('/vehicles/admin/', { params }),
     adminCreate: (data) => api.post('/vehicles/admin/create/', data),
-    adminUpdate: (id, data) => api.patch(`/vehicles/my/${id}/`, data),
-    adminDelete: (id) => api.delete(`/vehicles/my/${id}/`),
+    adminUpdate: (id, data) => api.patch(`/vehicles/admin/${id}/`, data),
+    adminDelete: (id) => api.delete(`/vehicles/admin/${id}/`),
     adminApprove: (id, data) => api.post(`/vehicles/admin/${id}/approve/`, data),
 }
 

@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next'
 import { bookingAPI } from '@/services/api'
 import { useAuth } from '@/context/AuthContext'
 import { BOOKING_STATUS } from '@/constants'
+import NearbyRentalsMap from '@/components/customer/NearbyRentalsMap'
 
 function StatCard({ title, value, icon: Icon, color, subtitle }) {
   const colorMap = {
@@ -104,6 +105,9 @@ export default function CustomerDashboard() {
           color="purple"
         />
       </div>
+
+      {/* Nearby rentals map */}
+      <NearbyRentalsMap />
 
       {/* Recent bookings */}
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">

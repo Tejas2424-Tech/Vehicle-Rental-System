@@ -384,6 +384,40 @@ class AdminVehicleCreateView(SuccessResponseMixin, generics.CreateAPIView):
         )
 
 
+class AdminVehicleUpdateView(SuccessResponseMixin, generics.RetrieveUpdateDestroyAPIView):
+    permission_classes = [IsAuthenticated, IsAdminUser]
+    serializer_class = VehicleCreateUpdateSerializer
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
+    queryset = Vehicle.objects.all().prefetch_related('images', 'documents', 'features').select_related('owner')
+
+    def retrieve(self, request, *args, **kwargs):
+        return self.success_response(
+            VehicleDetailSerializer(self.get_object(), context={'request': request}).data
+        )
+
+    def update(self, request, *args, **kwargs):
+        partial = kwargs.pop('partial', False)
+        instance = self.get_object()
+        serializer = self.get_serializer(instance, data=request.data, partial=partial)
+        serializer.is_valid(raise_exception=True)
+        vehicle = serializer.save()
+        return self.success_response(
+            VehicleDetailSerializer(vehicle, context={'request': request}).data,
+            'Vehicle updated successfully.'
+        )
+
+    def destroy(self, request, *args, **kwargs):
+        instance = self.get_object()
+        if instance.bookings.filter(status__in=['pending', 'approved', 'in_progress']).exists():
+            return Response(
+                {'success': False, 'error': {'message': 'Cannot delete vehicle with active bookings.'}},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        instance.status = VehicleStatus.INACTIVE
+        instance.save(update_fields=['status'])
+        return self.success_response(message='Vehicle deactivated.')
+
+
 class FeaturedVehiclesView(SuccessResponseMixin, generics.ListAPIView):
     permission_classes = [AllowAny]
     serializer_class = VehicleListSerializer

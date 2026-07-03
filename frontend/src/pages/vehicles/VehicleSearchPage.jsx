@@ -19,13 +19,16 @@ function PriceTag({ price }) {
 
 function VehicleCard({ vehicle, view }) {
   const { t } = useTranslation()
+  const [imgError, setImgError] = useState(false)
+  const showImage = vehicle.primary_image && !imgError
+
   if (view === 'list') {
     return (
       <motion.div initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }}
         className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex gap-4 card-hover">
         <div className="w-28 h-24 rounded-xl overflow-hidden bg-gray-100 flex-shrink-0">
-          {vehicle.primary_image
-            ? <img src={vehicle.primary_image} alt={vehicle.name} className="w-full h-full object-cover" loading="lazy" />
+          {showImage
+            ? <img src={vehicle.primary_image} alt={vehicle.name} className="w-full h-full object-cover" loading="lazy" onError={() => setImgError(true)} />
             : <div className="w-full h-full flex items-center justify-center"><Truck size={24} className="text-gray-400" /></div>
           }
         </div>
@@ -62,8 +65,8 @@ function VehicleCard({ vehicle, view }) {
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
       className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden card-hover">
       <div className="relative h-48 bg-gray-100">
-        {vehicle.primary_image
-          ? <img src={vehicle.primary_image} alt={vehicle.name} className="w-full h-full object-cover" loading="lazy" />
+        {showImage
+          ? <img src={vehicle.primary_image} alt={vehicle.name} className="w-full h-full object-cover" loading="lazy" onError={() => setImgError(true)} />
           : <div className="w-full h-full flex items-center justify-center"><Truck size={36} className="text-gray-300" /></div>
         }
         {vehicle.driver_available && (

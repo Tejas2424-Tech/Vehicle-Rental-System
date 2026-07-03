@@ -5,10 +5,19 @@ from apps.users.serializers import UserPublicSerializer
 
 
 class VehicleImageSerializer(serializers.ModelSerializer):
+    image = serializers.SerializerMethodField()
+
     class Meta:
         model = VehicleImage
         fields = ['id', 'image', 'caption', 'is_primary', 'order']
         read_only_fields = ['id']
+
+    def get_image(self, obj):
+        if not obj.image:
+            return None
+        request = self.context.get('request')
+        url = obj.image.url
+        return request.build_absolute_uri(url) if request else url
 
 
 class VehicleFeatureSerializer(serializers.ModelSerializer):
@@ -45,13 +54,20 @@ class VehicleListSerializer(serializers.ModelSerializer):
         ]
 
     def get_primary_image(self, obj):
-        img = obj.images.filter(is_primary=True).first()
-        if not img:
-            img = obj.images.first()
-        if img and img.image:
-            request = self.context.get('request')
-            return request.build_absolute_uri(img.image.url) if request else img.image.url
-        return None
+        # Use the prefetch_related('images') cache — .filter() bypasses it and
+        # causes N+1 queries, one per vehicle, for every list request.
+        all_images = obj.images.all()
+        img = next((i for i in all_images if i.is_primary), None)
+        if img is None:
+            img = next(iter(all_images), None)
+        if img is None or not img.image:
+            return None
+        request = self.context.get('request')
+        try:
+            url = img.image.url
+        except (ValueError, AttributeError):
+            return None
+        return request.build_absolute_uri(url) if request else url
 
 
 class VehicleDetailSerializer(serializers.ModelSerializer):

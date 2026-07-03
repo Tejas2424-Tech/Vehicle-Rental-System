@@ -1,11 +1,11 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
-import { Upload, Loader2, ArrowLeft, Plus, X, CheckCircle, Eye } from 'lucide-react'
+import { Upload, Loader2, ArrowLeft, Plus, X, CheckCircle, Eye, Trash2, ImagePlus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { vehicleAPI, userAPI } from '@/services/api'
 import { VEHICLE_CATEGORIES, FUEL_TYPES } from '@/constants'
@@ -14,7 +14,8 @@ import toast from 'react-hot-toast'
 export default function AdminEditVehicle() {
   const { t } = useTranslation()
   const { id } = useParams()
-  const [images, setImages] = useState([])
+  const [pendingFiles, setPendingFiles] = useState([])
+  const fileInputRef = useRef(null)
   const navigate = useNavigate()
   const queryClient = useQueryClient()
 
@@ -96,6 +97,38 @@ export default function AdminEditVehicle() {
       }
     },
   })
+
+  const uploadMutation = useMutation({
+    mutationFn: async (files) => {
+      for (const file of files) {
+        const fd = new FormData()
+        fd.append('image', file)
+        fd.append('is_primary', 'false')
+        await vehicleAPI.uploadImages(id, fd)
+      }
+    },
+    onSuccess: () => {
+      setPendingFiles([])
+      queryClient.invalidateQueries(['vehicle', id])
+      toast.success('Images uploaded successfully')
+    },
+    onError: () => toast.error('Image upload failed'),
+  })
+
+  const deleteImageMutation = useMutation({
+    mutationFn: (imageId) => vehicleAPI.deleteImage(id, imageId),
+    onSuccess: () => {
+      queryClient.invalidateQueries(['vehicle', id])
+      toast.success('Image deleted')
+    },
+    onError: () => toast.error('Failed to delete image'),
+  })
+
+  const handleFileChange = (e) => {
+    const files = Array.from(e.target.files || [])
+    setPendingFiles((prev) => [...prev, ...files])
+    e.target.value = ''
+  }
 
   const onSubmit = (data) => {
     const payload = {
@@ -279,6 +312,96 @@ export default function AdminEditVehicle() {
             <textarea {...register('description')} rows={3} placeholder={t('vehicleForm.descriptionPlaceholder')}
               className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/30 focus:border-orange-500 resize-none" />
           </div>
+        </div>
+
+        {/* Images */}
+        <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="font-heading font-semibold text-gray-900">Vehicle Images</h2>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-orange-50 border border-orange-200
+                         text-orange-700 text-sm font-medium hover:bg-orange-100 transition-colors"
+            >
+              <ImagePlus size={15} /> Add Images
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              multiple
+              className="hidden"
+              onChange={handleFileChange}
+            />
+          </div>
+
+          {/* Existing images */}
+          {vehicle?.images?.length > 0 && (
+            <div>
+              <p className="text-xs text-gray-500 mb-2 font-medium">Current images</p>
+              <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
+                {vehicle.images.map((img) => (
+                  <div key={img.id} className="relative group rounded-xl overflow-hidden border border-gray-200 aspect-video bg-gray-100">
+                    <img src={img.image} alt={img.caption || 'vehicle'} className="w-full h-full object-cover" />
+                    {img.is_primary && (
+                      <span className="absolute top-1 left-1 text-[10px] bg-orange-500 text-white px-1.5 py-0.5 rounded-full font-medium">
+                        Primary
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => deleteImageMutation.mutate(img.id)}
+                      disabled={deleteImageMutation.isPending}
+                      className="absolute top-1 right-1 w-6 h-6 bg-red-500 text-white rounded-full
+                                 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                    >
+                      <Trash2 size={11} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Pending new images */}
+          {pendingFiles.length > 0 && (
+            <div>
+              <p className="text-xs text-gray-500 mb-2 font-medium">Ready to upload ({pendingFiles.length})</p>
+              <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
+                {pendingFiles.map((file, i) => (
+                  <div key={i} className="relative group rounded-xl overflow-hidden border border-dashed border-orange-300 aspect-video bg-orange-50">
+                    <img src={URL.createObjectURL(file)} alt={file.name} className="w-full h-full object-cover" />
+                    <button
+                      type="button"
+                      onClick={() => setPendingFiles((prev) => prev.filter((_, idx) => idx !== i))}
+                      className="absolute top-1 right-1 w-6 h-6 bg-gray-700 text-white rounded-full
+                                 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                    >
+                      <X size={11} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => uploadMutation.mutate(pendingFiles)}
+                disabled={uploadMutation.isPending}
+                className="mt-3 flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700
+                           text-white text-sm font-medium transition-colors disabled:opacity-60"
+              >
+                {uploadMutation.isPending ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} />}
+                {uploadMutation.isPending ? 'Uploading…' : `Upload ${pendingFiles.length} image${pendingFiles.length > 1 ? 's' : ''}`}
+              </button>
+            </div>
+          )}
+
+          {!vehicle?.images?.length && !pendingFiles.length && (
+            <div className="flex flex-col items-center justify-center py-10 border-2 border-dashed border-gray-200 rounded-xl text-gray-400">
+              <ImagePlus size={28} className="mb-2" />
+              <p className="text-sm">No images yet. Click "Add Images" to upload.</p>
+            </div>
+          )}
         </div>
 
         {/* Submit */}
