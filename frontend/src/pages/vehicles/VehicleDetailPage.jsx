@@ -69,9 +69,9 @@ function BookingWidget({ vehicle }) {
     queryKey: ['price-calc', vehicle.id, form.pickup_date, form.return_date, form.need_driver],
     queryFn: () => vehicleAPI.calculatePrice({
       vehicle_id: vehicle.id,
-      start_date: form.pickup_date,
-      end_date: form.return_date,
-      need_driver: form.need_driver,
+      pickup_date: form.pickup_date,
+      return_date: form.return_date,
+      with_driver: form.need_driver,
     }),
     enabled: !!(form.pickup_date && form.return_date && days > 0),
   })
@@ -84,8 +84,8 @@ function BookingWidget({ vehicle }) {
       return_date: form.return_date,
       pickup_address: form.pickup_address,
       drop_address: form.drop_address,
-      need_driver: form.need_driver,
-      notes: form.notes,
+      with_driver: form.need_driver,
+      customer_notes: form.notes,
     }),
     onSuccess: (res) => {
       toast.success(t('vehicles.booking.created'))
@@ -161,21 +161,21 @@ function BookingWidget({ vehicle }) {
           <div className="bg-orange-50 rounded-xl p-3 space-y-1 text-sm">
             <div className="flex justify-between text-gray-600">
               <span>{t('vehicles.booking.base', { days })}</span>
-              <span>₹{Number(price.base_amount || 0).toLocaleString('en-IN')}</span>
+              <span>₹{Number(price.base_price || 0).toLocaleString('en-IN')}</span>
             </div>
-            {price.driver_charge > 0 && (
+            {price.driver_cost > 0 && (
               <div className="flex justify-between text-gray-600">
                 <span>{t('vehicles.booking.driver')}</span>
-                <span>₹{Number(price.driver_charge).toLocaleString('en-IN')}</span>
+                <span>₹{Number(price.driver_cost).toLocaleString('en-IN')}</span>
               </div>
             )}
             <div className="flex justify-between text-gray-600">
               <span>{t('vehicles.booking.gst')}</span>
-              <span>₹{Number(price.gst_amount || 0).toLocaleString('en-IN')}</span>
+              <span>₹{Number(price.gst || 0).toLocaleString('en-IN')}</span>
             </div>
             <div className="flex justify-between font-semibold text-gray-900 pt-1 border-t border-orange-200">
               <span>{t('vehicles.booking.total')}</span>
-              <span>₹{Number(price.total_amount || 0).toLocaleString('en-IN')}</span>
+              <span>₹{Number(price.total || 0).toLocaleString('en-IN')}</span>
             </div>
           </div>
         )}

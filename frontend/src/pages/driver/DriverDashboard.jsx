@@ -1,9 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { MapPin, Star, DollarSign, Truck, CheckCircle, Clock, AlertCircle, ChevronRight } from 'lucide-react'
+import { MapPin, Star, DollarSign, Truck, CheckCircle, Clock, ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { driverAPI } from '@/services/api'
+import ProgressRing from '@/components/driver/ProgressRing'
+import { ALL_DOC_TYPES, indexDocs } from '@/components/driver/verificationConfig'
 
 export default function DriverDashboard() {
   const { t } = useTranslation()
@@ -11,11 +13,23 @@ export default function DriverDashboard() {
     queryKey: ['driver-dashboard'],
     queryFn: driverAPI.getDashboard,
   })
+  // Documents/progress live on the profile payload, not the dashboard summary.
+  const { data: profileData } = useQuery({
+    queryKey: ['driver-profile'],
+    queryFn: driverAPI.getProfile,
+  })
   const dashboard = data?.data?.data
+  const driver = profileData?.data?.data
 
   if (isLoading) return <div className="space-y-4">{Array.from({length:4}).map((_,i)=><div key={i} className="h-24 skeleton rounded-2xl"/>)}</div>
 
-  const isApproved = dashboard?.verification_status === 'approved'
+  const status = dashboard?.verification_status
+  const isApproved = status === 'approved'
+  const docByType = indexDocs(driver?.documents)
+  const uploaded = ALL_DOC_TYPES.filter((tp) => docByType[tp]).length
+  const pending = (driver?.missing_documents?.length ?? (ALL_DOC_TYPES.length - uploaded))
+  const rejected = driver?.rejected_documents?.length ?? 0
+  const lastUpdate = driver?.updated_at
 
   return (
     <div className="space-y-8">
@@ -23,19 +37,27 @@ export default function DriverDashboard() {
         <h1 className="text-2xl font-heading font-bold text-gray-900">{t('driver.dashboard.title')}</h1>
         {!isApproved && (
           <Link to="/driver/verification"
-            className="mt-3 p-4 bg-yellow-50 border border-yellow-200 rounded-xl flex items-start gap-3 hover:bg-yellow-100 transition-colors">
-            <AlertCircle size={18} className="text-yellow-600 flex-shrink-0 mt-0.5" />
-            <div className="flex-1">
-              <p className="text-sm font-medium text-yellow-800">{t('driver.dashboard.verificationPending')}</p>
-              <p className="text-xs text-yellow-600 mt-0.5">
-                {dashboard?.verification_status === 'rejected'
-                  ? t('driver.dashboard.rejected')
-                  : dashboard?.verification_status === 'under_review'
-                  ? t('driver.dashboard.underReview')
-                  : t('driver.dashboard.completeVerification')}
-              </p>
+            className="mt-3 p-4 bg-white border border-gray-100 shadow-sm rounded-2xl flex items-center gap-4 hover:border-orange-200 transition-colors">
+            <ProgressRing value={uploaded} max={ALL_DOC_TYPES.length} size={64} stroke={6} />
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2">
+                <p className="text-sm font-semibold text-gray-900">{t('driver.dashboard.verificationPending')}</p>
+                <span className={`text-[11px] px-2 py-0.5 rounded-full font-medium border ${
+                  status === 'rejected' ? 'bg-red-50 text-red-600 border-red-200'
+                    : status === 'under_review' ? 'bg-amber-50 text-amber-600 border-amber-200'
+                    : 'bg-gray-50 text-gray-500 border-gray-200'}`}>
+                  {status === 'rejected' ? t('driver.dashboard.rejected')
+                    : status === 'under_review' ? t('driver.dashboard.underReview')
+                    : t('driver.dashboard.completeVerification')}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-1 text-xs text-gray-500">
+                <span>{t('driver.verification.wizard.pendingCount', { count: pending })}</span>
+                {rejected > 0 && <span className="text-red-500">{t('driver.verification.wizard.rejectedCount', { count: rejected })}</span>}
+                {lastUpdate && <span>· {t('driver.verification.wizard.lastUpdate')}: {new Date(lastUpdate).toLocaleDateString('en-IN')}</span>}
+              </div>
             </div>
-            <ChevronRight size={16} className="text-yellow-600 flex-shrink-0 mt-0.5" />
+            <ChevronRight size={18} className="text-gray-400 flex-shrink-0" />
           </Link>
         )}
       </div>

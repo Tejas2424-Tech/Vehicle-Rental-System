@@ -165,8 +165,8 @@ export default function BookingDetailPage() {
         <InfoRow label={t('customer.detail.duration')} value={t('customer.dashboard.days', { count: booking.total_days })} />
         <InfoRow label={t('customer.detail.pickupAddress')} value={booking.pickup_address} />
         {booking.drop_address && <InfoRow label={t('customer.detail.dropAddress')} value={booking.drop_address} />}
-        <InfoRow label={t('customer.detail.driverRequested')} value={booking.need_driver ? t('customer.detail.yes') : t('customer.detail.no')} />
-        {booking.notes && <InfoRow label={t('customer.detail.notes')} value={booking.notes} />}
+        <InfoRow label={t('customer.detail.driverRequested')} value={booking.with_driver ? t('customer.detail.yes') : t('customer.detail.no')} />
+        {booking.customer_notes && <InfoRow label={t('customer.detail.notes')} value={booking.customer_notes} />}
       </div>
 
       {/* Assigned Driver */}
@@ -198,7 +198,7 @@ export default function BookingDetailPage() {
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
         <h2 className="font-heading font-semibold text-gray-900 mb-2">{t('customer.detail.paymentBreakdown')}</h2>
         <InfoRow label={t('customer.detail.baseAmount')} value={`₹${Number(booking.base_amount || 0).toLocaleString('en-IN')}`} />
-        {booking.driver_charge > 0 && <InfoRow label={t('customer.detail.driverCharge')} value={`₹${Number(booking.driver_charge).toLocaleString('en-IN')}`} />}
+        {booking.driver_amount > 0 && <InfoRow label={t('customer.detail.driverCharge')} value={`₹${Number(booking.driver_amount).toLocaleString('en-IN')}`} />}
         {booking.security_deposit > 0 && <InfoRow label={t('customer.detail.securityDeposit')} value={`₹${Number(booking.security_deposit).toLocaleString('en-IN')}`} />}
         <InfoRow label={t('customer.detail.gst')} value={`₹${Number(booking.gst_amount || 0).toLocaleString('en-IN')}`} />
         <InfoRow label={t('customer.detail.platformFee')} value={`₹${Number(booking.platform_fee || 0).toLocaleString('en-IN')}`} />

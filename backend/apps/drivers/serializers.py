@@ -53,6 +53,7 @@ class DriverPublicSerializer(serializers.ModelSerializer):
 
 
 class TripSerializer(serializers.ModelSerializer):
+    booking = serializers.PrimaryKeyRelatedField(read_only=True)
     booking_number = serializers.CharField(source='booking.booking_number', read_only=True)
     customer_name = serializers.CharField(source='booking.customer.full_name', read_only=True)
     pickup_address = serializers.CharField(source='booking.pickup_address', read_only=True)
@@ -64,7 +65,7 @@ class TripSerializer(serializers.ModelSerializer):
     class Meta:
         model = Trip
         fields = [
-            'id', 'booking_number', 'customer_name', 'vehicle_name', 'vehicle_reg',
+            'id', 'booking', 'booking_number', 'customer_name', 'vehicle_name', 'vehicle_reg',
             'pickup_address', 'drop_address', 'pickup_date',
             'status', 'started_at', 'completed_at', 'driver_earnings', 'created_at'
         ]

@@ -74,8 +74,10 @@ function TripCard({ trip, onUpdateStatus, updateStatusLoading }) {
   }, [])
 
   const handleStartTracking = async () => {
-    await startTrackingMutation.mutateAsync(trip.id)
-    connectWebSocket(trip.id)
+    // Live tracking is keyed by booking id (the customer joins the same group);
+    // trip.id ≠ booking id, so use the booking id here.
+    await startTrackingMutation.mutateAsync(trip.booking)
+    connectWebSocket(trip.booking)
     startGeolocation()
   }
 
@@ -194,7 +196,7 @@ function TripCard({ trip, onUpdateStatus, updateStatusLoading }) {
                   <Wifi size={14} className={trackingConnected ? 'text-green-500' : 'text-gray-400'} />
                   {trackingConnected ? t('driver.trips.live') : t('driver.trips.connecting')}
                 </span>
-                <Link to={`/tracking/${trip.id}`} className="text-xs text-orange-500 font-medium hover:text-orange-600">
+                <Link to={`/tracking/${trip.booking}`} className="text-xs text-orange-500 font-medium hover:text-orange-600">
                   {t('driver.trips.viewTracking')}
                 </Link>
               </div>

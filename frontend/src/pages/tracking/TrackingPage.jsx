@@ -103,7 +103,7 @@ export default function TrackingPage() {
                 </div>
                 <div>
                   <p className="font-semibold text-gray-900 text-sm">{booking.vehicle_detail?.name}</p>
-                  <p className="text-xs text-gray-400">{booking.assigned_driver_name || t('tracking.driverNotAssigned')}</p>
+                  <p className="text-xs text-gray-400">{booking.driver_detail?.name || t('tracking.driverNotAssigned')}</p>
                 </div>
               </div>
               <div className="space-y-1.5 text-xs text-gray-500">
