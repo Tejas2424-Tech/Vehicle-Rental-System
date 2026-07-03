@@ -102,7 +102,8 @@ export default function AdminEditVehicle() {
     mutationFn: async (files) => {
       for (const file of files) {
         const fd = new FormData()
-        fd.append('image', file)
+        // Backend reads request.FILES.getlist('images') — the field name must be 'images'.
+        fd.append('images', file)
         fd.append('is_primary', 'false')
         await vehicleAPI.uploadImages(id, fd)
       }
