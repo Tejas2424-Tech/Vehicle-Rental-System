@@ -224,6 +224,24 @@ export const driverAPI = {
   adminList: (params) => api.get('/drivers/admin/', { params }),
   adminGet: (id) => api.get(`/drivers/admin/${id}/`),
   adminApprove: (id, data) => api.post(`/drivers/admin/${id}/approve/`, data),
+  // Driver Marketplace (fleet owner)
+  marketplace: (params) => api.get('/drivers/marketplace/', { params }),
+  hireDriver: (id) => api.post(`/drivers/marketplace/${id}/hire/`),
+  // Fleet owner driver management
+  myDrivers: (params) => api.get('/drivers/my-drivers/', { params }),
+  releaseDriver: (id) => api.post(`/drivers/my-drivers/${id}/release/`),
+  assignVehicle: (id, data) => api.patch(`/drivers/my-drivers/${id}/assign-vehicle/`, data),
+  // Private drivers
+  privateList: (params) => api.get('/drivers/private/', { params }),
+  privateCreate: (data) => api.post('/drivers/private/', data),
+  privateUpdate: (id, data) => api.patch(`/drivers/private/${id}/`, data),
+  privateDelete: (id) => api.delete(`/drivers/private/${id}/`),
+  // Driver self — availability & employment
+  updateAvailability: (data) => api.patch('/drivers/availability/', data),
+  getEmployment: () => api.get('/drivers/employment/'),
+  // Admin extras
+  adminSuspend: (id) => api.post(`/drivers/admin/${id}/suspend/`),
+  adminReactivate: (id) => api.post(`/drivers/admin/${id}/reactivate/`),
 }
 
 // Tracking endpoints

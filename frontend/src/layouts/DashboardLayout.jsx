@@ -23,6 +23,7 @@ const navItems = {
   fleet_owner: [
     { path: '/fleet-owner/dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard },
     { path: '/fleet-owner/vehicles', labelKey: 'nav.myVehicles', icon: Truck },
+    { path: '/fleet-owner/drivers', labelKey: 'nav.drivers', icon: Users },
     { path: '/fleet-owner/bookings', labelKey: 'nav.bookings', icon: BookOpen },
   ],
   driver: [
@@ -34,14 +35,14 @@ const navItems = {
     { path: '/admin/dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard },
     { path: '/admin/users', labelKey: 'nav.users', icon: Users },
     { path: '/admin/vehicles', labelKey: 'nav.vehicles', icon: Truck },
-    { path: '/admin/drivers', labelKey: 'nav.drivers', icon: IdCard },
+    { path: '/admin/driver-verification', labelKey: 'nav.driverVerification', icon: IdCard },
     { path: '/admin/bookings', labelKey: 'nav.bookings', icon: BookOpen },
   ],
   super_admin: [
     { path: '/admin/dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard },
     { path: '/admin/users', labelKey: 'nav.users', icon: Users },
     { path: '/admin/vehicles', labelKey: 'nav.vehicles', icon: Truck },
-    { path: '/admin/drivers', labelKey: 'nav.drivers', icon: IdCard },
+    { path: '/admin/driver-verification', labelKey: 'nav.driverVerification', icon: IdCard },
     { path: '/admin/bookings', labelKey: 'nav.bookings', icon: BookOpen },
   ],
 }

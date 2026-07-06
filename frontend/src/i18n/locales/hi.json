@@ -17,7 +17,8 @@
     "listYourFleet": "अपना बेड़ा सूचीबद्ध करें",
     "howItWorks": "यह कैसे काम करता है",
     "verification": "सत्यापन",
-    "drivers": "चालक"
+    "drivers": "चालक",
+    "driverVerification": "ड्राइवर सत्यापन"
   },
   "common": {
     "welcomeBack": "वापसी पर स्वागत है",
