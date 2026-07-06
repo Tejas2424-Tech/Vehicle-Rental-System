@@ -87,6 +87,12 @@ class Driver(models.Model):
     experience_years = models.PositiveIntegerField(default=0)
     languages = models.JSONField(default=list, blank=True)
 
+    availability_status = models.CharField(
+        max_length=20, default='available',
+        choices=[('available', 'Available'), ('busy', 'Busy'), ('on_trip', 'On Trip'), ('offline', 'Offline')]
+    )
+    vehicle_types = models.JSONField(default=list, blank=True)
+
     verified_at = models.DateTimeField(null=True, blank=True)
     verified_by = models.ForeignKey(
         'users.User', on_delete=models.SET_NULL, null=True, blank=True,
@@ -240,3 +246,8 @@ class TripLocation(models.Model):
     class Meta:
         db_table = 'trip_locations'
         indexes = [models.Index(fields=['trip', 'recorded_at'])]
+
+
+# Marketplace & fleet-owner driver management models (isolated additive feature).
+# Imported here so Django's app registry picks them up during migrations.
+from .marketplace_models import PrivateDriver, DriverHiring  # noqa: E402,F401

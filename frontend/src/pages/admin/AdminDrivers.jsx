@@ -22,7 +22,7 @@ const DOC_STATUS_COLORS = {
   pending: 'bg-yellow-50 text-yellow-700 border-yellow-200',
 }
 
-function DriverReviewModal({ driver, onClose, onReviewDocs, onApproveAll, onRejectAll, isProcessing }) {
+function DriverReviewModal({ driver, onClose, onReviewDocs, onApproveAll, onRejectAll, onSuspend, onReactivate, isProcessing }) {
   const { t } = useTranslation()
   // local per-document decisions: { [document_type]: { status, reason } }
   const [decisions, setDecisions] = useState({})
@@ -131,6 +131,16 @@ function DriverReviewModal({ driver, onClose, onReviewDocs, onApproveAll, onReje
               </button>
             ) : null}
           </div>
+          <div className="grid sm:grid-cols-2 gap-3">
+            <button onClick={() => onSuspend(driver.id)} disabled={isProcessing || driver.verification_status === 'suspended'}
+              className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gray-50 text-gray-700 border border-gray-200 text-sm font-medium hover:bg-gray-100 disabled:opacity-50">
+              <XCircle size={14} /> {t('admin.drivers.suspend', { defaultValue: 'Suspend' })}
+            </button>
+            <button onClick={() => onReactivate(driver.id)} disabled={isProcessing || driver.verification_status !== 'suspended'}
+              className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 text-sm font-medium hover:bg-amber-100 disabled:opacity-50">
+              <CheckCircle size={14} /> {t('admin.drivers.reactivate', { defaultValue: 'Reactivate' })}
+            </button>
+          </div>
           {rejectAll && (
             <div className="space-y-2">
               <textarea value={rejectAllNote} onChange={(e) => setRejectAllNote(e.target.value)}
@@ -172,6 +182,26 @@ export default function AdminDrivers() {
 
   const reviewMutation = useMutation({
     mutationFn: ({ id, data }) => driverAPI.adminApprove(id, data),
+    onSuccess: (res) => {
+      toast.success(res?.data?.message || t('admin.drivers.actionDone'))
+      queryClient.invalidateQueries(['admin-drivers'])
+      setSelected(null)
+    },
+    onError: (err) => toast.error(err.response?.data?.error?.message || t('admin.drivers.actionFailed')),
+  })
+
+  const suspendMutation = useMutation({
+    mutationFn: (id) => driverAPI.adminSuspend(id),
+    onSuccess: (res) => {
+      toast.success(res?.data?.message || t('admin.drivers.actionDone'))
+      queryClient.invalidateQueries(['admin-drivers'])
+      setSelected(null)
+    },
+    onError: (err) => toast.error(err.response?.data?.error?.message || t('admin.drivers.actionFailed')),
+  })
+
+  const reactivateMutation = useMutation({
+    mutationFn: (id) => driverAPI.adminReactivate(id),
     onSuccess: (res) => {
       toast.success(res?.data?.message || t('admin.drivers.actionDone'))
       queryClient.invalidateQueries(['admin-drivers'])
@@ -269,7 +299,9 @@ export default function AdminDrivers() {
           onReviewDocs={(id, documents) => reviewMutation.mutate({ id, data: { action: 'review', documents } })}
           onApproveAll={(id) => reviewMutation.mutate({ id, data: { action: 'approve' } })}
           onRejectAll={(id, reason) => reviewMutation.mutate({ id, data: { action: 'reject', reason } })}
-          isProcessing={reviewMutation.isPending}
+          onSuspend={(id) => suspendMutation.mutate(id)}
+          onReactivate={(id) => reactivateMutation.mutate(id)}
+          isProcessing={reviewMutation.isPending || suspendMutation.isPending || reactivateMutation.isPending}
         />
       )}
     </div>

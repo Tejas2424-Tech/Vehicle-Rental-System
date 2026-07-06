@@ -29,6 +29,7 @@ import MyVehicles from '@/pages/fleet_owner/MyVehicles'
 import AddVehicle from '@/pages/fleet_owner/AddVehicle'
 import EditVehicle from '@/pages/fleet_owner/EditVehicle'
 import OwnerBookings from '@/pages/fleet_owner/OwnerBookings'
+import FleetDrivers from '@/pages/fleet_owner/FleetDrivers'
 
 // Driver pages
 import DriverDashboard from '@/pages/driver/DriverDashboard'
@@ -109,6 +110,7 @@ function AppRoutes() {
         <Route path="/fleet-owner/vehicles" element={<MyVehicles />} />
         <Route path="/fleet-owner/vehicles/add" element={<AddVehicle />} />
         <Route path="/fleet-owner/vehicles/:id/edit" element={<EditVehicle />} />
+        <Route path="/fleet-owner/drivers" element={<FleetDrivers />} />
         <Route path="/fleet-owner/bookings" element={<OwnerBookings />} />
       </Route>
 
@@ -127,6 +129,7 @@ function AppRoutes() {
         <Route path="/admin/vehicles/add" element={<AdminAddVehicle />} />
         <Route path="/admin/vehicles/:id/edit" element={<AdminEditVehicle />} />
         <Route path="/admin/drivers" element={<AdminDrivers />} />
+        <Route path="/admin/driver-verification" element={<AdminDrivers />} />
         <Route path="/admin/bookings" element={<AdminBookings />} />
       </Route>
 
