@@ -1,4 +1,5 @@
 import uuid
+from decimal import Decimal
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 from django.core.validators import MinValueValidator, MaxValueValidator
@@ -74,7 +75,9 @@ class Vehicle(models.Model):
     height_ft = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
 
     # Pricing
-    price_per_day = models.DecimalField(max_digits=10, decimal_places=2)
+    # Defaults to 0 = "not priced yet": a fleet owner adds the vehicle first, then sets the
+    # rate in the Pricing section (which writes the computed rate back onto this field).
+    price_per_day = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     price_per_week = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     price_per_month = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     price_per_km = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
@@ -139,12 +142,13 @@ class Vehicle(models.Model):
         return f'{self.name} ({self.registration_number})'
 
     def get_effective_price(self, days):
+        # Decimal throughout: `days / 30` is a float, and Decimal * float raises TypeError,
+        # which crashed every 7+ day quote on a vehicle with a weekly/monthly rate.
+        days = Decimal(str(days))
         if days >= 30 and self.price_per_month:
-            months = days / 30
-            return self.price_per_month * months
+            return self.price_per_month * (days / Decimal('30'))
         if days >= 7 and self.price_per_week:
-            weeks = days / 7
-            return self.price_per_week * weeks
+            return self.price_per_week * (days / Decimal('7'))
         return self.price_per_day * days
 
     def submit_for_review(self):
@@ -241,3 +245,10 @@ class VehicleFeature(models.Model):
 
     class Meta:
         db_table = 'vehicle_features'
+
+
+# Dynamic Fleet Pricing models (operating costs, commissions, distance slabs, platform config).
+from .pricing_models import (  # noqa: E402,F401
+    PlatformPricingConfig, CategoryPricingDefault, VehiclePricing, DistanceSlab,
+    TripType, CommissionType,
+)

@@ -61,28 +61,28 @@ class BookingCreateSerializer(serializers.ModelSerializer):
         return data
 
     def create(self, validated_data):
+        from apps.vehicles.pricing import quote_for_vehicle
         vehicle = validated_data['vehicle']
         pickup = validated_data['pickup_date']
         ret = validated_data['return_date']
         days = max(1, (ret - pickup).days)
-        base = float(vehicle.get_effective_price(days))
-        driver_cost = float(vehicle.driver_cost_per_day or 0) * days if validated_data.get('with_driver') else 0
-        subtotal = base + driver_cost
-        gst = subtotal * float(settings.GST_RATE)
-        platform_fee = subtotal * float(settings.PLATFORM_COMMISSION_RATE)
-        total = subtotal + gst + platform_fee + float(vehicle.security_deposit)
-        owner_payout = subtotal - (subtotal * float(settings.PLATFORM_COMMISSION_RATE))
+        # Single source of truth: the pricing engine (reads GST/commission from DB).
+        quote = quote_for_vehicle(
+            vehicle, days,
+            distance_km=validated_data.get('estimated_distance_km') or 0,
+            with_driver=validated_data.get('with_driver', False),
+        )
 
         validated_data.update({
             'customer': self.context['request'].user,
             'total_days': days,
-            'base_amount': round(base, 2),
-            'driver_amount': round(driver_cost, 2),
-            'gst_amount': round(gst, 2),
-            'platform_fee': round(platform_fee, 2),
-            'security_deposit': vehicle.security_deposit,
-            'total_amount': round(total, 2),
-            'owner_payout': round(owner_payout, 2),
+            'base_amount': quote['base_amount'] + quote['distance_amount'],
+            'driver_amount': quote['driver_amount'],
+            'gst_amount': quote['gst'],
+            'platform_fee': quote['platform_fee'],
+            'security_deposit': quote['security_deposit'],
+            'total_amount': quote['total'],
+            'owner_payout': quote['owner_payout'],
         })
         return super().create(validated_data)
 

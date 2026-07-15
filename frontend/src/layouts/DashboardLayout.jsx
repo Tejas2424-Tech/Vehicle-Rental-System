@@ -5,7 +5,7 @@ import {
   LayoutDashboard, Truck, BookOpen, CreditCard, MapPin,
   Bell, User, LogOut, Menu, X, ChevronRight, Settings,
   Users, BarChart3, TrendingUp, Car, AlertCircle, Star,
-  ShieldCheck, IdCard
+  ShieldCheck, IdCard, IndianRupee
 } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { useQuery } from '@tanstack/react-query'
@@ -35,6 +35,7 @@ const navItems = {
     { path: '/admin/dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard },
     { path: '/admin/users', labelKey: 'nav.users', icon: Users },
     { path: '/admin/vehicles', labelKey: 'nav.vehicles', icon: Truck },
+    { path: '/admin/pricing', labelKey: 'nav.pricing', icon: IndianRupee },
     { path: '/admin/driver-verification', labelKey: 'nav.driverVerification', icon: IdCard },
     { path: '/admin/bookings', labelKey: 'nav.bookings', icon: BookOpen },
   ],
@@ -42,6 +43,7 @@ const navItems = {
     { path: '/admin/dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard },
     { path: '/admin/users', labelKey: 'nav.users', icon: Users },
     { path: '/admin/vehicles', labelKey: 'nav.vehicles', icon: Truck },
+    { path: '/admin/pricing', labelKey: 'nav.pricing', icon: IndianRupee },
     { path: '/admin/driver-verification', labelKey: 'nav.driverVerification', icon: IdCard },
     { path: '/admin/bookings', labelKey: 'nav.bookings', icon: BookOpen },
   ],

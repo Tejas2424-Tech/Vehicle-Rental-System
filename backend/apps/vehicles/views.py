@@ -17,6 +17,7 @@ from .serializers import (
 )
 from apps.users.permissions import IsFleetOwner, IsAdminUser, IsOwnerOrAdmin, IsVerifiedFleetOwner
 from apps.core.mixins import SuccessResponseMixin
+from .pricing import quote_for_vehicle
 
 
 class VehicleFilter(django_filters.FilterSet):
@@ -172,9 +173,47 @@ class OwnerVehicleDetailView(SuccessResponseMixin, generics.RetrieveUpdateDestro
                 {'success': False, 'error': {'message': 'Cannot delete vehicle with active bookings.'}},
                 status=status.HTTP_400_BAD_REQUEST
             )
+        # `?permanent=true` removes the record for good; otherwise we soft-deactivate
+        # so the listing can be brought back later.
+        permanent = str(request.query_params.get('permanent', '')).lower() in ('1', 'true', 'yes')
+        if permanent:
+            if instance.bookings.exists():
+                return Response(
+                    {'success': False, 'error': {'message': (
+                        'This vehicle has booking history and cannot be permanently deleted. '
+                        'Deactivate it instead.'
+                    )}},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+            instance.delete()
+            return self.success_response(message='Vehicle permanently deleted.')
         instance.status = VehicleStatus.INACTIVE
         instance.save(update_fields=['status'])
         return self.success_response(message='Vehicle deactivated.')
+
+
+class OwnerVehicleReactivateView(SuccessResponseMixin, APIView):
+    """Bring an inactive vehicle back online — it re-enters the admin approval queue."""
+    permission_classes = [IsAuthenticated, IsFleetOwner]
+
+    def post(self, request, pk):
+        try:
+            vehicle = Vehicle.objects.get(pk=pk, owner=request.user)
+        except Vehicle.DoesNotExist:
+            return Response(
+                {'success': False, 'error': {'message': 'Vehicle not found.'}},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        if vehicle.status != VehicleStatus.INACTIVE:
+            return Response(
+                {'success': False, 'error': {'message': 'Only inactive vehicles can be reactivated.'}},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        vehicle.submit_for_review()
+        return self.success_response(
+            VehicleDetailSerializer(vehicle, context={'request': request}).data,
+            'Vehicle reactivated and submitted for re-approval.'
+        )
 
 
 class VehicleImageUploadView(SuccessResponseMixin, APIView):
@@ -288,27 +327,16 @@ class PriceCalculatorView(SuccessResponseMixin, APIView):
         vehicle = data['vehicle']
         delta = data['return_date'] - data['pickup_date']
         days = max(1, delta.days)
-        base_price = float(vehicle.get_effective_price(days))
-        driver_cost = float(vehicle.driver_cost_per_day or 0) * days if data['with_driver'] else 0
-        subtotal = base_price + driver_cost
-        gst = subtotal * float(settings.GST_RATE)
-        platform_fee = subtotal * float(settings.PLATFORM_COMMISSION_RATE)
-        total = subtotal + gst + platform_fee + float(vehicle.security_deposit)
-        return self.success_response({
-            'days': days,
-            'base_price': round(base_price, 2),
-            'driver_cost': round(driver_cost, 2),
-            'subtotal': round(subtotal, 2),
-            'gst': round(gst, 2),
-            'platform_fee': round(platform_fee, 2),
-            'security_deposit': float(vehicle.security_deposit),
-            'total': round(total, 2),
-            'price_breakdown': {
-                'per_day': float(vehicle.price_per_day),
-                'per_week': float(vehicle.price_per_week or 0),
-                'per_month': float(vehicle.price_per_month or 0),
-            }
-        })
+        quote = quote_for_vehicle(
+            vehicle, days,
+            distance_km=data.get('distance_km') or 0,
+            trip_type=data.get('trip_type') or None,
+            with_driver=data['with_driver'],
+        )
+        # Keep the legacy key names the existing frontend reads, plus the richer breakdown.
+        quote['base_price'] = quote['base_amount']
+        quote['driver_cost'] = quote['driver_amount']
+        return self.success_response(quote)
 
 
 class AdminVehicleListView(SuccessResponseMixin, generics.ListAPIView):
@@ -413,6 +441,10 @@ class AdminVehicleUpdateView(SuccessResponseMixin, generics.RetrieveUpdateDestro
                 {'success': False, 'error': {'message': 'Cannot delete vehicle with active bookings.'}},
                 status=status.HTTP_400_BAD_REQUEST
             )
+        permanent = str(request.query_params.get('permanent', '')).lower() in ('1', 'true', 'yes')
+        if permanent:
+            instance.delete()
+            return self.success_response(message='Vehicle permanently deleted.')
         instance.status = VehicleStatus.INACTIVE
         instance.save(update_fields=['status'])
         return self.success_response(message='Vehicle deactivated.')
