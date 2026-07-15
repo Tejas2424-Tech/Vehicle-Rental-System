@@ -139,6 +139,9 @@ export const vehicleAPI = {
   create: (data) => api.post('/vehicles/my/create/', data),
   update: (id, data) => api.patch(`/vehicles/my/${id}/`, data),
   delete: (id) => api.delete(`/vehicles/my/${id}/`),
+  deactivate: (id) => api.delete(`/vehicles/my/${id}/`),
+  permanentDelete: (id) => api.delete(`/vehicles/my/${id}/`, { params: { permanent: true } }),
+  reactivate: (id) => api.post(`/vehicles/my/${id}/reactivate/`),
   uploadImages: (vehicleId, data) => api.post(`/vehicles/my/${vehicleId}/images/`, data),
   deleteImage: (vehicleId, imageId) => api.delete(`/vehicles/my/${vehicleId}/images/${imageId}/`),
   uploadDocument: (vehicleId, data) => api.post(`/vehicles/my/${vehicleId}/documents/`, data),
@@ -242,6 +245,21 @@ export const driverAPI = {
   // Admin extras
   adminSuspend: (id) => api.post(`/drivers/admin/${id}/suspend/`),
   adminReactivate: (id) => api.post(`/drivers/admin/${id}/reactivate/`),
+}
+
+// Dynamic Fleet Pricing endpoints
+export const pricingAPI = {
+  // Platform GST/commission config (GET any auth user; PATCH admin only)
+  getConfig: () => api.get('/vehicles/pricing/config/'),
+  updateConfig: (data) => api.patch('/vehicles/pricing/config/', data),
+  // Rate-card reference defaults
+  getDefaults: () => api.get('/vehicles/pricing/defaults/'),
+  updateDefault: (id, data) => api.patch(`/vehicles/pricing/defaults/${id}/`, data),
+  // Live cost -> rate -> profit preview (no save)
+  preview: (data) => api.post('/vehicles/pricing/preview/', data),
+  // Per-vehicle pricing sheet (fleet owner)
+  getVehiclePricing: (vehicleId) => api.get(`/vehicles/my/${vehicleId}/pricing/`),
+  updateVehiclePricing: (vehicleId, data) => api.patch(`/vehicles/my/${vehicleId}/pricing/`, data),
 }
 
 // Tracking endpoints

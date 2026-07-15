@@ -1,12 +1,13 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { motion } from 'framer-motion'
+import { motion, AnimatePresence } from 'framer-motion'
 import {
   Plus, Search, Filter, Edit, Trash2, Eye, Image,
-  CheckCircle, XCircle, Clock, AlertTriangle, Star
+  CheckCircle, XCircle, Clock, AlertTriangle, Star,
+  MoreVertical, Power, RotateCcw
 } from 'lucide-react'
 import { vehicleAPI } from '@/services/api'
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import toast from 'react-hot-toast'
 
@@ -19,10 +20,22 @@ const statusConfig = {
   rejected: { label: 'Rejected', color: 'red', icon: XCircle },
 }
 
-function VehicleCard({ vehicle, onDelete }) {
+function VehicleCard({ vehicle, onDeactivate, onReactivate, onPermanentDelete }) {
   const { t } = useTranslation()
+  const [menuOpen, setMenuOpen] = useState(false)
+  const menuRef = useRef(null)
   const status = statusConfig[vehicle.status] || statusConfig.inactive
   const StatusIcon = status.icon
+  const isInactive = vehicle.status === 'inactive'
+
+  useEffect(() => {
+    if (!menuOpen) return
+    const handleClick = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) setMenuOpen(false)
+    }
+    document.addEventListener('mousedown', handleClick)
+    return () => document.removeEventListener('mousedown', handleClick)
+  }, [menuOpen])
   const colorMap = {
     green: 'bg-green-50 text-green-700 border-green-200',
     blue: 'bg-blue-50 text-blue-700 border-blue-200',
@@ -87,10 +100,46 @@ function VehicleCard({ vehicle, onDelete }) {
             className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-gray-200 text-xs font-medium text-gray-600 hover:border-blue-300 hover:text-blue-600 transition-colors">
             <Eye size={13} /> {t('fleetOwner.vehicles.view')}
           </Link>
-          <button onClick={() => onDelete(vehicle.id)}
-            className="px-3 py-2 rounded-lg border border-gray-200 text-xs font-medium text-gray-600 hover:border-red-300 hover:text-red-600 transition-colors">
-            <Trash2 size={13} />
-          </button>
+          <div className="relative" ref={menuRef}>
+            <button onClick={() => setMenuOpen((o) => !o)}
+              className="px-3 py-2 rounded-lg border border-gray-200 text-xs font-medium text-gray-600 hover:border-gray-300 hover:text-gray-900 transition-colors">
+              <MoreVertical size={13} />
+            </button>
+            <AnimatePresence>
+              {menuOpen && (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.95, y: -4 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.95, y: -4 }}
+                  transition={{ duration: 0.12 }}
+                  className="absolute right-0 bottom-full mb-2 w-52 bg-white rounded-xl border border-gray-100 shadow-lg py-1.5 z-20"
+                >
+                  {isInactive ? (
+                    <button
+                      onClick={() => { setMenuOpen(false); onReactivate(vehicle) }}
+                      className="w-full flex items-center gap-2.5 px-4 py-2.5 text-xs font-medium text-green-700 hover:bg-green-50 transition-colors"
+                    >
+                      <RotateCcw size={14} /> {t('fleetOwner.vehicles.reactivate')}
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => { setMenuOpen(false); onDeactivate(vehicle) }}
+                      className="w-full flex items-center gap-2.5 px-4 py-2.5 text-xs font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+                    >
+                      <Power size={14} /> {t('fleetOwner.vehicles.deactivate')}
+                    </button>
+                  )}
+                  <div className="my-1 border-t border-gray-100" />
+                  <button
+                    onClick={() => { setMenuOpen(false); onPermanentDelete(vehicle) }}
+                    className="w-full flex items-center gap-2.5 px-4 py-2.5 text-xs font-medium text-red-600 hover:bg-red-50 transition-colors"
+                  >
+                    <Trash2 size={14} /> {t('fleetOwner.vehicles.deletePermanently')}
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
         </div>
       </div>
     </motion.div>
@@ -109,14 +158,34 @@ export default function MyVehicles() {
   })
   const vehicles = data?.data?.data?.results || []
 
-  const deleteMutation = useMutation({
-    mutationFn: vehicleAPI.delete,
-    onSuccess: () => {
-      toast.success(t('fleetOwner.vehicles.deactivated'))
-      queryClient.invalidateQueries(['my-vehicles'])
-    },
-    onError: (err) => toast.error(err.response?.data?.error?.message || t('fleetOwner.vehicles.deleteFailed')),
+  const invalidate = () => queryClient.invalidateQueries(['my-vehicles'])
+  const onError = (err) => toast.error(err.response?.data?.error?.message || t('fleetOwner.vehicles.deleteFailed'))
+
+  const deactivateMutation = useMutation({
+    mutationFn: vehicleAPI.deactivate,
+    onSuccess: () => { toast.success(t('fleetOwner.vehicles.deactivated')); invalidate() },
+    onError,
   })
+  const reactivateMutation = useMutation({
+    mutationFn: vehicleAPI.reactivate,
+    onSuccess: () => { toast.success(t('fleetOwner.vehicles.reactivated')); invalidate() },
+    onError,
+  })
+  const permanentDeleteMutation = useMutation({
+    mutationFn: vehicleAPI.permanentDelete,
+    onSuccess: () => { toast.success(t('fleetOwner.vehicles.deletedPermanently')); invalidate() },
+    onError,
+  })
+
+  const handleDeactivate = (v) => {
+    if (window.confirm(t('fleetOwner.vehicles.deactivateConfirm'))) deactivateMutation.mutate(v.id)
+  }
+  const handleReactivate = (v) => reactivateMutation.mutate(v.id)
+  const handlePermanentDelete = (v) => {
+    if (window.confirm(t('fleetOwner.vehicles.deletePermanentlyConfirm', { name: v.name }))) {
+      permanentDeleteMutation.mutate(v.id)
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -175,11 +244,9 @@ export default function MyVehicles() {
             <VehicleCard
               key={vehicle.id}
               vehicle={vehicle}
-              onDelete={(id) => {
-                if (window.confirm(t('fleetOwner.vehicles.deactivateConfirm'))) {
-                  deleteMutation.mutate(id)
-                }
-              }}
+              onDeactivate={handleDeactivate}
+              onReactivate={handleReactivate}
+              onPermanentDelete={handlePermanentDelete}
             />
           ))}
         </div>

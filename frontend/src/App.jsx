@@ -44,6 +44,7 @@ import AdminAddVehicle from '@/pages/admin/AdminAddVehicle'
 import AdminEditVehicle from '@/pages/admin/AdminEditVehicle'
 import AdminBookings from '@/pages/admin/AdminBookings'
 import AdminDrivers from '@/pages/admin/AdminDrivers'
+import AdminPricing from '@/pages/admin/AdminPricing'
 
 // Shared
 import TrackingPage from '@/pages/tracking/TrackingPage'
@@ -130,6 +131,7 @@ function AppRoutes() {
         <Route path="/admin/vehicles/:id/edit" element={<AdminEditVehicle />} />
         <Route path="/admin/drivers" element={<AdminDrivers />} />
         <Route path="/admin/driver-verification" element={<AdminDrivers />} />
+        <Route path="/admin/pricing" element={<AdminPricing />} />
         <Route path="/admin/bookings" element={<AdminBookings />} />
       </Route>
 

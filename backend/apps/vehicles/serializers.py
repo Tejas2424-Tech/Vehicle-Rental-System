@@ -1,3 +1,4 @@
+from decimal import Decimal
 from rest_framework import serializers
 from django.utils import timezone
 from .models import Vehicle, VehicleImage, VehicleDocument, VehicleAvailability, VehicleFeature
@@ -126,8 +127,10 @@ class VehicleCreateUpdateSerializer(serializers.ModelSerializer):
         return value.upper()
 
     def validate_price_per_day(self, value):
-        if value <= 0:
-            raise serializers.ValidationError('Price must be positive.')
+        # 0 is allowed and means "not priced yet" — the owner sets the real rate in the
+        # Pricing section after adding the vehicle. Only a negative price is invalid.
+        if value is not None and value < 0:
+            raise serializers.ValidationError('Price cannot be negative.')
         return value
 
     def create(self, validated_data):
@@ -169,6 +172,12 @@ class PriceCalculatorSerializer(serializers.Serializer):
     pickup_date = serializers.DateTimeField()
     return_date = serializers.DateTimeField()
     with_driver = serializers.BooleanField(default=False)
+    distance_km = serializers.DecimalField(
+        max_digits=10, decimal_places=2, required=False, default=0, min_value=Decimal('0')
+    )
+    trip_type = serializers.ChoiceField(
+        choices=['local', 'intercity', 'long_haul'], required=False, allow_blank=True, allow_null=True
+    )
 
     def validate(self, data):
         if data['pickup_date'] >= data['return_date']:
